@@ -1,0 +1,24 @@
+{
+  "repo": "acme/backend",
+  "branch": "agent/example",
+  "main_oid": "REPLACE_WITH_INSPECTED_MAIN_OID",
+  "expected_head_oid": "REPLACE_WITH_MAIN_OR_EXISTING_BRANCH_OID",
+  "create_branch": true,
+  "message": {
+    "headline": "docs: explain reviewed behavior",
+    "body": "Only the exact approved payload."
+  },
+  "additions": [
+    {
+      "path": "docs/example.md",
+      "contents": "RXhhbXBsZQo="
+    }
+  ],
+  "deletions": [],
+  "pr": {
+    "title": "docs: explain reviewed behavior",
+    "body": "## Summary\nDescribe exact changes.\n\n## Verification\nRecord actual test outputs.",
+    "draft": true,
+    "base": "main"
+  }
+}

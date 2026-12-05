@@ -1,0 +1,28 @@
+{
+  "jobs": [
+    {
+      "name": "daily-cost-report",
+      "schedule": "0 9 * * *",
+      "timezone": "UTC",
+      "skill": "aws-cost-daily",
+      "prompt": "Report yesterday's AWS spend, top 5 services and top 5 movers.",
+      "deliver_to": "slack:#ops"
+    },
+    {
+      "name": "weekly-ecr-old-images",
+      "schedule": "0 8 * * 1",
+      "timezone": "UTC",
+      "skill": "ecr-old-images",
+      "prompt": "List ECR images older than 90 days in eu-west-1 for account 111122223333. Summarise by repository; do not suggest deleting anything without usage evidence.",
+      "deliver_to": "slack:#ops"
+    },
+    {
+      "name": "skills-sync",
+      "schedule": "30 8 * * *",
+      "timezone": "UTC",
+      "skill": "github",
+      "prompt": "Fetch acme/agent-skills and report local changes, incoming changes and conflicts. Do not commit.",
+      "deliver_to": "slack:#agent-log"
+    }
+  ]
+}

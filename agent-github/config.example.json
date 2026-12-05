@@ -1,0 +1,8 @@
+{
+  "org": "acme",
+  "repos": ["backend", "frontend", "infrastructure", "agent-skills"],
+  "branch_prefix": "agent/",
+  "env_file": "/etc/agent-github/agent.env",
+  "private_key_file": "/etc/agent-github/app.pem",
+  "checkouts_dir": "/var/lib/agent/repos"
+}

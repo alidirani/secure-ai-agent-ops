@@ -1,0 +1,53 @@
+#cloud-config
+# One small Ubuntu 24.04 host for the agent. Replace ADMIN_SSH_KEY and ADMIN_CIDR,
+# or drop SSH entirely and reach the host through SSM, Tailscale or NetBird.
+package_update: true
+package_upgrade: true
+packages:
+  - chrony            # agent-github refuses to sign anything if the clock drifts
+  - fail2ban
+  - gh
+  - git
+  - jq
+  - python3-venv
+  - ufw
+  - unattended-upgrades
+
+users:
+  - name: admin
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ADMIN_SSH_KEY
+  - name: agent
+    system: true
+    homedir: /var/lib/agent
+    shell: /usr/sbin/nologin
+
+ssh_pwauth: false
+disable_root: true
+
+write_files:
+  - path: /etc/ssh/sshd_config.d/10-hardening.conf
+    content: |
+      PasswordAuthentication no
+      PermitRootLogin no
+      AllowUsers admin
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+runcmd:
+  - ufw default deny incoming
+  - ufw default allow outgoing
+  - ufw allow from ADMIN_CIDR to any port 22 proto tcp
+  - ufw --force enable
+  - systemctl enable --now chrony fail2ban unattended-upgrades
+  - systemctl restart ssh
+  - install -d -m 0750 -o agent -g agent /var/lib/agent /etc/agent
+  - git clone --depth 1 --branch v0.1.0 https://github.com/alidirani/secure-ai-agent-ops.git /opt/secure-ai-agent-ops
+  - /opt/secure-ai-agent-ops/provision/install-agent-github.sh
+  - install -m 0644 /opt/secure-ai-agent-ops/provision/agent.service /etc/systemd/system/agent.service
+  - systemctl daemon-reload

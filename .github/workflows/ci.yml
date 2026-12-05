@@ -1,0 +1,74 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: tests (gateway, jobs validator, skill scripts)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: agent-github (GitHub and credentials fully mocked)
+        working-directory: agent-github
+        run: uv run --no-project --python 3.12 --with-requirements requirements.txt python -m unittest -v
+
+      - name: Scheduled jobs validator
+        working-directory: cron
+        run: python3 -m unittest -v && python3 validate_jobs.py
+
+      - name: Skill scripts
+        working-directory: skills/ecr-old-images/scripts
+        run: python3 -m unittest -v
+
+  lint:
+    name: ruff, shellcheck, actionlint, JSON
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - run: uvx ruff@0.9.10 check .
+
+      - run: shellcheck provision/*.sh
+
+      - name: actionlint
+        uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
+        with:
+          args: -color
+
+      - name: JSON files parse
+        run: for f in github/*.json iam/*.json cron/jobs.json agent-github/*.json; do jq empty "$f"; done
+
+  secrets:
+    name: secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          exit-code: "1"
